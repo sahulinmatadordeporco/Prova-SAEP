@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Gerenciamento de Tarefas</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <h2>🗂️ Tela de Gerenciamento de Tarefas</h2>
+        <p id="mensagem"></p>
+        
+        <table id="tabelaTarefas">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Título</th>
+                    <th>Descrição</th>
+                    <th>Prioridade</th>
+                    <th>Status</th>
+                    <th>Usuário</th>
+                    <th>Ações</th>
+                </tr>
+            </thead>
+            <tbody>
+                </tbody>
+        </table>
+
+        <a href="index.html">Voltar para o Menu</a>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:3000/api/tarefas';
+        const tbody = document.querySelector('#tabelaTarefas tbody');
+        const mensagem = document.getElementById('mensagem');
+
+        async function carregarTarefas() {
+            try {
+                const response = await fetch(API_URL);
+                const tarefas = await response.json();
+                
+                tbody.innerHTML = ''; 
+                
+                if (tarefas.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="7">Nenhuma tarefa cadastrada.</td></tr>';
+                    return;
+                }
+
+                tarefas.forEach(tarefa => {
+                    const row = tbody.insertRow();
+                    row.insertCell().textContent = tarefa.id;
+                    row.insertCell().textContent = tarefa.titulo;
+                    row.insertCell().textContent = tarefa.descricao || '-';
+                    row.insertCell().textContent = tarefa.prioridade;
+                    
+                    const statusCell = row.insertCell();
+                    const selectStatus = document.createElement('select');
+                    selectStatus.innerHTML = `
+                        <option value="fazer">A Fazer</option>
+                        <option value="fazendo">Fazendo</option>
+                        <option value="concluido">Concluído</option>
+                    `;
+                    selectStatus.value = tarefa.status;
+                    
+                    selectStatus.addEventListener('change', () => 
+                        atualizarTarefa(tarefa.id, { status: selectStatus.value })
+                    );
+                    statusCell.appendChild(selectStatus);
+
+                    row.insertCell().textContent = tarefa.usuario_nome; 
+                    
+                    const acoesCell = row.insertCell();
+                    const deleteButton = document.createElement('button');
+                    deleteButton.textContent = 'Excluir';
+                    deleteButton.onclick = () => deletarTarefa(tarefa.id);
+                    acoesCell.appendChild(deleteButton);
+                });
+
+            } catch (error) {
+                console.error('Erro ao carregar tarefas:', error);
+                tbody.innerHTML = '<tr><td colspan="7">Erro ao conectar com a API.</td></tr>';
+            }
+        }
+
+        async function atualizarTarefa(id, updates) {
+            try {
+                const response = await fetch(`${API_URL}/${id}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(updates),
+                });
+
+                if (response.ok) {
+                    mensagem.textContent = `Tarefa ${id} atualizada com sucesso.`;
+                    mensagem.style.color = 'green';
+                } else {
+                    const errorData = await response.json();
+                    mensagem.textContent = `Erro ao atualizar Tarefa ${id}: ${errorData.error || 'Erro desconhecido'}`;
+                    mensagem.style.color = 'red';
+                }
+            } catch (error) {
+                mensagem.textContent = 'Erro de conexão ao atualizar.';
+                mensagem.style.color = 'red';
+            }
+        }
+
+        async function deletarTarefa(id) {
+            if (!confirm(`Tem certeza que deseja excluir a Tarefa ${id}?`)) {
+                return;
+            }
+            try {
+                const response = await fetch(`${API_URL}/${id}`, {
+                    method: 'DELETE',
+                });
+
+                if (response.ok) {
+                    mensagem.textContent = `Tarefa ${id} excluída com sucesso.`;
+                    mensagem.style.color = 'green';
+                    carregarTarefas(); 
+                } else {
+                    const errorData = await response.json();
+                    mensagem.textContent = `Erro ao excluir Tarefa ${id}: ${errorData.error || 'Erro desconhecido'}`;
+                    mensagem.style.color = 'red';
+                }
+            } catch (error) {
+                mensagem.textContent = 'Erro de conexão ao deletar.';
+                mensagem.style.color = 'red';
+            }
+        }
+
+        carregarTarefas();
+    </script>
+</body>
+</html>

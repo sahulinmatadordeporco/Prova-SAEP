@@ -1,0 +1,16 @@
+CREATE TABLE IF NOT EXISTS usuario(
+    id SERIAL PRIMARY KEY, 
+    nome VARCHAR (100) NOT NULL,
+    email VARCHAR (100) NOT NULL UNIQUE
+);
+
+CREATE TABLE IF NOT EXISTS tarefas (
+    id SERIAL PRIMARY KEY,
+    titulo VARCHAR(100) NOT NULL,
+    descricao TEXT,
+    prioridade INTEGER,
+    "status" VARCHAR(10) DEFAULT 'fazer',
+    data_criacao TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    usuario_id INT NOT NULL, 
+    FOREIGN KEY (usuario_id) REFERENCES usuario(id) ON DELETE CASCADE
+);

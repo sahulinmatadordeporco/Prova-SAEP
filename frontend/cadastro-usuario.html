@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Cadastro de Usuários</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <h2>👤 Tela de Cadastro de Usuários</h2>
+        <form id="formCadastroUsuario">
+            <div>
+                <label for="nome">Nome:</label>
+                <input type="text" id="nome" required>
+            </div>
+            <div>
+                <label for="email">E-mail:</label>
+                <input type="email" id="email" required>
+            </div>
+            <button type="submit">Cadastrar</button>
+        </form>
+        <p id="mensagem"></p>
+        <p><a href="index.html">Voltar para o Menu</a></p>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:3000/api/usuarios';
+        const form = document.getElementById('formCadastroUsuario');
+        const mensagem = document.getElementById('mensagem');
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const nome = document.getElementById('nome').value;
+            const email = document.getElementById('email').value;
+
+            try {
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ nome, email }),
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    mensagem.textContent = `Usuário ${data.nome} cadastrado com sucesso! ID: ${data.id}`;
+                    mensagem.style.color = 'green';
+                    form.reset();
+                } else {
+                    mensagem.textContent = `Erro ao cadastrar: ${data.error || 'Erro desconhecido'}`;
+                    mensagem.style.color = 'red';
+                }
+            } catch (error) {
+                console.error('Erro na requisição:', error);
+                mensagem.textContent = 'Erro de conexão com a API.';
+                mensagem.style.color = 'red';
+            }
+        });
+    </script>
+</body>
+</html>

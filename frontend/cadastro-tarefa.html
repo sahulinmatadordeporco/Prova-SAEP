@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Cadastro de Tarefas</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <h2>✍️ Tela de Cadastro de Tarefas</h2>
+        <form id="formCadastroTarefa">
+            <div>
+                <label for="usuario_id">Usuário Responsável:</label>
+                <select id="usuario_id" required>
+                    <option value="">Carregando usuários...</option>
+                </select>
+            </div>
+            <div>
+                <label for="titulo">Título:</label>
+                <input type="text" id="titulo" required>
+            </div>
+            <div>
+                <label for="descricao">Descrição:</label>
+                <textarea id="descricao"></textarea>
+            </div>
+            <div>
+                <label for="prioridade">Prioridade (1=Alta, 2=Média, 3=Baixa):</label>
+                <input type="number" id="prioridade" min="1" max="3" value="2" required>
+            </div>
+            <button type="submit">Cadastrar Tarefa</button>
+        </form>
+        <p id="mensagem"></p>
+        <a href="index.html">Voltar para o Menu</a>
+    </div>
+
+    <script>
+        const API_USERS = 'http://localhost:3000/api/usuarios';
+        const API_TASKS = 'http://localhost:3000/api/tarefas';
+        const form = document.getElementById('formCadastroTarefa');
+        const selectUsuario = document.getElementById('usuario_id');
+        const mensagem = document.getElementById('mensagem');
+
+        async function carregarUsuarios() {
+            try {
+                const response = await fetch(API_USERS);
+                const usuarios = await response.json();
+                
+                selectUsuario.innerHTML = '<option value="">-- Selecione o Usuário --</option>';
+                usuarios.forEach(usuario => {
+                    const option = document.createElement('option');
+                    option.value = usuario.id;
+                    option.textContent = `${usuario.nome} (${usuario.email})`;
+                    selectUsuario.appendChild(option);
+                });
+            } catch (error) {
+                console.error('Erro ao carregar usuários:', error);
+                selectUsuario.innerHTML = '<option value="">Erro ao carregar usuários</option>';
+            }
+        }
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const tarefa = {
+                usuario_id: selectUsuario.value,
+                titulo: document.getElementById('titulo').value,
+                descricao: document.getElementById('descricao').value,
+                prioridade: parseInt(document.getElementById('prioridade').value),
+            };
+
+            try {
+                const response = await fetch(API_TASKS, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(tarefa),
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    mensagem.textContent = `Tarefa "${data.titulo}" cadastrada com sucesso!`;
+                    mensagem.style.color = 'green';
+                    form.reset();
+                } else {
+                    mensagem.textContent = `Erro ao cadastrar: ${data.error || 'Erro desconhecido'}`;
+                    mensagem.style.color = 'red';
+                }
+            } catch (error) {
+                console.error('Erro na requisição:', error);
+                mensagem.textContent = 'Erro de conexão com a API.';
+                mensagem.style.color = 'red';
+            }
+        });
+
+        carregarUsuarios();
+    </script>
+</body>
+</html>
